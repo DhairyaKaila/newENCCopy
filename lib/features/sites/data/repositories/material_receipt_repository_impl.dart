@@ -3,6 +3,8 @@ import '../models/material_receipt_model.dart';
 import '../models/paginated_material_receipt_response.dart';
 import '../models/material_receipt_detail_model.dart';
 import '../models/update_material_receipt_dto.dart';
+import '../models/site_vendor_total_model.dart';
+import '../models/vendor_material_total_model.dart';
 import '../datasources/material_receipt_remote_data_source.dart';
 
 class MaterialReceiptRepositoryImpl implements MaterialReceiptRepository {
@@ -80,6 +82,47 @@ class MaterialReceiptRepositoryImpl implements MaterialReceiptRepository {
       materialID: materialID,
       startDate: startDate,
       endDate: endDate,
+    );
+  }
+
+  @override
+  Future<double> getSiteTotalAmount({required int siteId}) async {
+    return await remoteDataSource.getSiteTotalAmount(siteId: siteId);
+  }
+
+  @override
+  Future<PaginatedSiteVendorTotalResponse> getSiteVendorTotals({
+    required int siteId,
+    int? materialId,
+    String? searchText,
+    DateTime? startDate,
+    DateTime? endDate,
+    required int pageNumber,
+  }) async {
+    return await remoteDataSource.getSiteVendorTotals(
+      siteId: siteId,
+      materialId: materialId,
+      searchText: searchText,
+      startDate: startDate,
+      endDate: endDate,
+      pageNumber: pageNumber,
+    );
+  }
+
+  @override
+  Future<VendorMaterialTotalsResponse> getVendorMaterialTotals({
+    required int vendorId,
+    required int siteId,
+    DateTime? startDate,
+    DateTime? endDate,
+    int? materialId,
+  }) async {
+    return await remoteDataSource.getVendorMaterialTotals(
+      vendorId: vendorId,
+      siteId: siteId,
+      startDate: startDate,
+      endDate: endDate,
+      materialId: materialId,
     );
   }
 }

@@ -35,6 +35,8 @@ import '../../data/models/material_receipt_analysis_model.dart';
 
 import 'material_receipt_grouped_analysis_provider.dart';
 
+import 'vendor_wise_analysis_screen.dart';
+
 import '../../data/repositories/material_receipt_grouped_analysis_repository_impl.dart';
 
 import '../../data/datasources/material_receipt_grouped_analysis_remote_data_source.dart';
@@ -46,6 +48,8 @@ import '../../../materials/presentation/add_material_receipt/add_material_receip
 import '../../../materials/presentation/edit_material_receipt/edit_material_receipt_screen.dart';
 
 import '../../../../app/constants/app_constants.dart';
+
+import '../../../../app/widgets/top_success_banner.dart';
 
 import '../../../materials/domain/repositories/material_repository.dart';
 
@@ -89,6 +93,10 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
   Timer? _debounceTimer;
 
   bool _isDeleting = false;
+
+  late MaterialReceiptRepositoryImpl _receiptRepository;
+  double? _siteTotalExpense;
+  bool _isSiteTotalLoading = true;
 
   // Analysis drawer related
   String? _selectedAnalysisVendor;
@@ -139,6 +147,174 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
     return '';
   }
 
+  Widget _buildTotalExpenseBox() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F4F3),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          if (_isSiteTotalLoading)
+            _buildSkeletonBox(height: 44, width: 44)
+          else
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: const Color(0xFF10B981),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet_outlined,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: _isSiteTotalLoading
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSkeletonBox(height: 12, width: 90),
+                      const SizedBox(height: 6),
+                      _buildSkeletonBox(height: 22, width: 140),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Total Expense',
+                        style: GoogleFonts.aBeeZee(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '₹${_siteTotalExpense!.toStringAsFixed(2)}',
+                        style: GoogleFonts.aBeeZee(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF14110E),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnalysisSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Analysis',
+          style: GoogleFonts.aBeeZee(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: Colors.black,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildAnalysisTile(
+                title: 'All Analysis',
+                icon: Icons.groups_outlined,
+                iconColor: const Color(0xFF3B82F6),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => VendorWiseAnalysisScreen(
+                        site: widget.site,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnalysisTile({
+    required String title,
+    required IconData icon,
+    required Color iconColor,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F4F3),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: iconColor,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: Colors.white, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: GoogleFonts.aBeeZee(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF14110E),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const Icon(
+            Icons.arrow_forward_ios_rounded,
+            color: Color(0xFF6B7280),
+            size: 16,
+          ),
+        ],
+      ),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -153,16 +329,20 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
       client: http.Client(),
     );
 
-    final repository = MaterialReceiptRepositoryImpl(
+    _receiptRepository = MaterialReceiptRepositoryImpl(
       remoteDataSource: remoteDataSource,
     );
 
-    _materialReceiptProvider = MaterialReceiptProvider(repository: repository);
+    _materialReceiptProvider = MaterialReceiptProvider(
+      repository: _receiptRepository,
+    );
 
     _materialReceiptProvider.loadReceipts(
       refresh: true,
       siteID: widget.site.siteID,
     );
+
+    _loadSiteTotalExpense();
 
     // Initialize material repository
     final materialRemoteDataSource = MaterialRemoteDataSourceImpl(
@@ -205,6 +385,34 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
     _materialReceiptProvider.addListener(_onReceiptsChanged);
   }
 
+  Future<void> _loadSiteTotalExpense() async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final total = await _receiptRepository.getSiteTotalAmount(
+          siteId: widget.site.siteID,
+        );
+        if (mounted) {
+          setState(() {
+            _siteTotalExpense = total;
+            _isSiteTotalLoading = false;
+          });
+        }
+        return;
+      } catch (e) {
+        print('Site Total Expense Error (attempt ${attempt + 1}): $e');
+        if (attempt == 1) {
+          if (mounted) {
+            setState(() {
+              _isSiteTotalLoading = false;
+            });
+          }
+          return;
+        }
+        await Future.delayed(const Duration(seconds: 1));
+      }
+    }
+  }
+
   void _onReceiptsChanged() {
     if (_materials.isNotEmpty && _materialReceiptProvider.receipts.isNotEmpty) {
       _updateReceiptsWithUnitInfo();
@@ -214,6 +422,7 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
   Future<void> _fetchMaterials() async {
     try {
       final materials = await _materialRepository.getMaterials();
+      if (!mounted) return;
       setState(() {
         _materials = materials
             .map(
@@ -241,6 +450,7 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
     try {
       final vendors = await _vendorRepository.getVendors();
       final materials = await _materialRepository.getMaterials();
+      if (!mounted) return;
       setState(() {
         _analysisVendors = vendors;
         _analysisMaterials = materials
@@ -262,9 +472,11 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
         _isAnalysisDataLoading = false;
       });
     } catch (e) {
-      setState(() {
-        _isAnalysisDataLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isAnalysisDataLoading = false;
+        });
+      }
     }
   }
 
@@ -617,10 +829,13 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
           const SizedBox(height: 16),
 
           ElevatedButton(
-            onPressed: () => _materialReceiptProvider.loadReceipts(
-              siteID: widget.site.siteID,
-              refresh: true,
-            ),
+            onPressed: () {
+              _materialReceiptProvider.loadReceipts(
+                siteID: widget.site.siteID,
+                refresh: true,
+              );
+              _loadSiteTotalExpense();
+            },
 
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFFFD700),
@@ -716,6 +931,15 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
                         if (!_showAnalysisResults) _buildSearchBar(),
 
                         if (!_showAnalysisResults) const SizedBox(height: 16),
+
+                        if (_isSiteTotalLoading || _siteTotalExpense != null) ...[
+                          _buildTotalExpenseBox(),
+                          const SizedBox(height: 16),
+                        ],
+
+                        _buildAnalysisSection(),
+
+                        const SizedBox(height: 16),
 
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -825,6 +1049,7 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
                               refresh: true,
                               siteID: widget.site.siteID,
                             );
+                            _loadSiteTotalExpense();
                           }
                         },
                       ),
@@ -1124,6 +1349,7 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
                                 refresh: true,
                                 siteID: widget.site.siteID,
                               );
+                              _loadSiteTotalExpense();
                             }
                           });
                         } else {
@@ -1797,7 +2023,7 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
               ),
             ),
             StatefulBuilder(
-              builder: (context, setState) {
+              builder: (buttonContext, setState) {
                 return ElevatedButton(
                   onPressed: _isDeleting
                       ? null
@@ -1817,70 +2043,30 @@ class _SiteEntriesScreenState extends State<SiteEntriesScreen> {
                               });
                             }
 
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.check_circle,
-                                      color: Colors.white,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        'Material Receipt deleted successfully',
-                                        style: GoogleFonts.aBeeZee(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                backgroundColor: const Color(0xFF10B981),
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                margin: const EdgeInsets.all(16),
-                              ),
-                            );
+                            if (mounted) {
+                              showTopSuccessBanner(
+                                context,
+                                'Material Receipt deleted successfully',
+                              );
+                              _loadSiteTotalExpense();
+                            }
                           } catch (e) {
                             if (mounted) {
                               setState(() {
                                 _isDeleting = false;
                               });
+                              String errorMessage = e
+                                  .toString()
+                                  .replaceFirst('Exception: ', '');
+                              if (errorMessage.isEmpty) {
+                                errorMessage =
+                                    'Failed to delete material receipt';
+                              }
+                              showTopErrorBanner(
+                                context,
+                                'Failed to delete: $errorMessage',
+                              );
                             }
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.error,
-                                      color: Colors.white,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        'Failed to delete: $e',
-                                        style: GoogleFonts.aBeeZee(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                backgroundColor: Colors.red,
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                margin: const EdgeInsets.all(16),
-                              ),
-                            );
                           }
                         },
                   style: ElevatedButton.styleFrom(

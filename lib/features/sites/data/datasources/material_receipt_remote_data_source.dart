@@ -6,6 +6,8 @@ import '../models/material_receipt_model.dart';
 import '../models/paginated_material_receipt_response.dart';
 import '../models/material_receipt_detail_model.dart';
 import '../models/update_material_receipt_dto.dart';
+import '../models/site_vendor_total_model.dart';
+import '../models/vendor_material_total_model.dart';
 
 abstract class MaterialReceiptRemoteDataSource {
   Future<PaginatedMaterialReceiptResponse> getMaterialReceipts({
@@ -43,6 +45,25 @@ abstract class MaterialReceiptRemoteDataSource {
     DateTime? startDate,
     DateTime? endDate,
   });
+
+  Future<double> getSiteTotalAmount({required int siteId});
+
+  Future<PaginatedSiteVendorTotalResponse> getSiteVendorTotals({
+    required int siteId,
+    int? materialId,
+    String? searchText,
+    DateTime? startDate,
+    DateTime? endDate,
+    required int pageNumber,
+  });
+
+  Future<VendorMaterialTotalsResponse> getVendorMaterialTotals({
+    required int vendorId,
+    required int siteId,
+    DateTime? startDate,
+    DateTime? endDate,
+    int? materialId,
+  });
 }
 
 class MaterialReceiptRemoteDataSourceImpl
@@ -63,6 +84,12 @@ class MaterialReceiptRemoteDataSourceImpl
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $token',
     };
+  }
+
+  String _formatDate(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
   }
 
   String _errorMessage(http.Response response, String fallback) {
@@ -435,6 +462,169 @@ class MaterialReceiptRemoteDataSourceImpl
       throw Exception('Analysis data not found.');
     } else {
       throw Exception(_errorMessage(response, 'Failed to fetch analysis data'));
+    }
+  }
+
+  @override
+  Future<double> getSiteTotalAmount({required int siteId}) async {
+    final headers = await _authorizedHeaders();
+
+    final uri = Uri.parse(
+      '${AppConstants.apiBaseUrl}/material-receipts/analysis/sitetotal',
+    ).replace(queryParameters: {'siteId': siteId.toString()});
+
+    final response = await client
+        .get(uri, headers: headers)
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw Exception('Connection timeout. Server not responding.');
+          },
+        );
+
+    print('Site Total API -> ${uri.toString()}');
+    print('Status: ${response.statusCode}');
+    print('Body: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final jsonData = jsonDecode(response.body);
+      final data = jsonData is Map<String, dynamic> ? jsonData['data'] : null;
+      if (data is Map<String, dynamic>) {
+        return (data['totalAmount'] as num?)?.toDouble() ?? 0;
+      }
+      return 0;
+    } else if (response.statusCode == 401) {
+      throw Exception('Unauthorized. Please login again.');
+    } else if (response.statusCode == 403) {
+      throw Exception(
+        'Access denied. You do not have permission to access this resource.',
+      );
+    } else if (response.statusCode == 404) {
+      throw Exception('Site total not found.');
+    } else {
+      throw Exception(_errorMessage(response, 'Failed to fetch site total'));
+    }
+  }
+
+  @override
+  Future<PaginatedSiteVendorTotalResponse> getSiteVendorTotals({
+    required int siteId,
+    int? materialId,
+    String? searchText,
+    DateTime? startDate,
+    DateTime? endDate,
+    required int pageNumber,
+  }) async {
+    final headers = await _authorizedHeaders();
+
+    final queryParams = <String, String>{
+      'siteId': siteId.toString(),
+      'pageNumber': pageNumber.toString(),
+    };
+    if (materialId != null) {
+      queryParams['materialId'] = materialId.toString();
+    }
+    if (searchText != null && searchText.isNotEmpty) {
+      queryParams['searchText'] = searchText;
+    }
+    if (startDate != null) {
+      queryParams['startDate'] = _formatDate(startDate);
+    }
+    if (endDate != null) {
+      queryParams['endDate'] = _formatDate(endDate);
+    }
+
+    final uri = Uri.parse(
+      '${AppConstants.apiBaseUrl}/material-receipts/analysis/sitevendortotal',
+    ).replace(queryParameters: queryParams);
+
+    final response = await client
+        .get(uri, headers: headers)
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw Exception('Connection timeout. Server not responding.');
+          },
+        );
+
+    print('Site Vendor Total API -> ${uri.toString()}');
+    print('Status: ${response.statusCode}');
+    print('Body: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final jsonData = jsonDecode(response.body);
+      return PaginatedSiteVendorTotalResponse.fromJson(jsonData);
+    } else if (response.statusCode == 400) {
+      throw Exception(_errorMessage(response, 'Bad request.'));
+    } else if (response.statusCode == 401) {
+      throw Exception('Unauthorized. Please login again.');
+    } else if (response.statusCode == 403) {
+      throw Exception(
+        'Access denied. You do not have permission to access this resource.',
+      );
+    } else {
+      throw Exception(
+        _errorMessage(response, 'Failed to fetch vendor totals'),
+      );
+    }
+  }
+
+  @override
+  Future<VendorMaterialTotalsResponse> getVendorMaterialTotals({
+    required int vendorId,
+    required int siteId,
+    DateTime? startDate,
+    DateTime? endDate,
+    int? materialId,
+  }) async {
+    final headers = await _authorizedHeaders();
+
+    final queryParams = <String, String>{
+      'vendorId': vendorId.toString(),
+      'siteId': siteId.toString(),
+    };
+    if (materialId != null) {
+      queryParams['materialId'] = materialId.toString();
+    }
+    if (startDate != null) {
+      queryParams['startDate'] = _formatDate(startDate);
+    }
+    if (endDate != null) {
+      queryParams['endDate'] = _formatDate(endDate);
+    }
+
+    final uri = Uri.parse(
+      '${AppConstants.apiBaseUrl}/material-receipts/analysis/vendor-materials',
+    ).replace(queryParameters: queryParams);
+
+    final response = await client
+        .get(uri, headers: headers)
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw Exception('Connection timeout. Server not responding.');
+          },
+        );
+
+    print('Vendor Materials API -> ${uri.toString()}');
+    print('Status: ${response.statusCode}');
+    print('Body: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final jsonData = jsonDecode(response.body);
+      return VendorMaterialTotalsResponse.fromJson(jsonData);
+    } else if (response.statusCode == 400) {
+      throw Exception(_errorMessage(response, 'Bad request.'));
+    } else if (response.statusCode == 401) {
+      throw Exception('Unauthorized. Please login again.');
+    } else if (response.statusCode == 403) {
+      throw Exception(
+        'Access denied. You do not have permission to access this resource.',
+      );
+    } else {
+      throw Exception(
+        _errorMessage(response, 'Failed to fetch vendor materials'),
+      );
     }
   }
 }

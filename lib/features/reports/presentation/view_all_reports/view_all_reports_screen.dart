@@ -33,11 +33,7 @@ class ViewAllReportsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 // Summary Cards
-                _buildSummaryCard('Vendor wise Analysis', Icons.assignment, context),
-                const SizedBox(height: 12),
                 _buildSummaryCard('Material Cost Analysis', Icons.trending_up, context),
-                const SizedBox(height: 12),
-                _buildSummaryCard('Date Range Analysis', Icons.date_range, context),
               ],
             ),
           ),
@@ -49,13 +45,7 @@ class ViewAllReportsScreen extends StatelessWidget {
   Widget _buildSummaryCard(String value, IconData icon, BuildContext context) {
     return GestureDetector(
       onTap: () {
-        if (value == 'Material Cost Analysis') {
-          Get.toNamed('/material-cost-analysis');
-        } else if (value == 'Vendor wise Analysis') {
-          Get.toNamed('/vendor-wise-analysis');
-        } else if (value == 'Date Range Analysis') {
-          Get.toNamed('/date-range-analysis');
-        }
+        Get.toNamed('/material-cost-analysis');
       },
       child: SizedBox(
         width: double.infinity,

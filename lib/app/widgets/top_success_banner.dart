@@ -7,26 +7,63 @@ import 'package:google_fonts/google_fonts.dart';
 /// and auto-dismisses. Uses the root overlay so it stays visible after the
 /// current route is popped.
 void showTopSuccessBanner(BuildContext context, String message) {
+  _showTopBanner(
+    context,
+    message: message,
+    color: const Color(0xFF10B981),
+    icon: Icons.check_circle,
+  );
+}
+
+/// Shows a red error banner that slides in from the top of the screen
+/// and auto-dismisses. Uses the root overlay so it stays visible after the
+/// current route is popped.
+void showTopErrorBanner(BuildContext context, String message) {
+  _showTopBanner(
+    context,
+    message: message,
+    color: Colors.red,
+    icon: Icons.error_outline,
+  );
+}
+
+void _showTopBanner(
+  BuildContext context, {
+  required String message,
+  required Color color,
+  required IconData icon,
+}) {
   final overlay = Overlay.of(context, rootOverlay: true);
   late OverlayEntry entry;
   entry = OverlayEntry(
-    builder: (_) =>
-        _TopSuccessBanner(message: message, onDismiss: () => entry.remove()),
+    builder: (_) => _TopBanner(
+      message: message,
+      color: color,
+      icon: icon,
+      onDismiss: () => entry.remove(),
+    ),
   );
   overlay.insert(entry);
 }
 
-class _TopSuccessBanner extends StatefulWidget {
-  const _TopSuccessBanner({required this.message, required this.onDismiss});
+class _TopBanner extends StatefulWidget {
+  const _TopBanner({
+    required this.message,
+    required this.color,
+    required this.icon,
+    required this.onDismiss,
+  });
 
   final String message;
+  final Color color;
+  final IconData icon;
   final VoidCallback onDismiss;
 
   @override
-  State<_TopSuccessBanner> createState() => _TopSuccessBannerState();
+  State<_TopBanner> createState() => _TopBannerState();
 }
 
-class _TopSuccessBannerState extends State<_TopSuccessBanner>
+class _TopBannerState extends State<_TopBanner>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   Timer? _dismissTimer;
@@ -72,7 +109,7 @@ class _TopSuccessBannerState extends State<_TopSuccessBanner>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFF10B981),
+                color: widget.color,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
@@ -84,7 +121,7 @@ class _TopSuccessBannerState extends State<_TopSuccessBanner>
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.check_circle, color: Colors.white, size: 22),
+                  Icon(widget.icon, color: Colors.white, size: 22),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(

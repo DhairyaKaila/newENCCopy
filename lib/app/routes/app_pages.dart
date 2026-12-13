@@ -21,10 +21,6 @@ import 'package:enc/features/materials/presentation/add_material_receipt/add_mat
 import 'package:enc/features/materials/presentation/add_material_receipt/add_material_receipt_binding.dart';
 import 'package:enc/features/materials/presentation/material_cost_analysis/material_cost_analysis_screen.dart';
 import 'package:enc/features/materials/presentation/material_cost_analysis/material_cost_analysis_binding.dart';
-import 'package:enc/features/materials/presentation/vendor_wise_analysis/vendor_wise_material_analysis_screen.dart';
-import 'package:enc/features/materials/presentation/vendor_wise_analysis/vendor_wise_material_analysis_binding.dart';
-import 'package:enc/features/materials/presentation/date_range_analysis/material_date_range_analysis_screen.dart';
-import 'package:enc/features/materials/presentation/date_range_analysis/material_date_range_analysis_binding.dart';
 import 'package:enc/features/vendors/presentation/add_vendor/add_vendor_screen.dart';
 import 'package:enc/features/vendors/presentation/add_vendor/add_vendor_binding.dart';
 import 'package:enc/features/vendors/presentation/vendor_master/vendor_master_screen.dart';
@@ -83,7 +79,5 @@ class AppPages {
     GetPage(name: '/sent-request', page: () => const SentRequestScreen(), binding: SentRequestBinding()),
     GetPage(name: '/view-all-reports', page: () => const ViewAllReportsScreen(), binding: ViewAllReportsBinding()),
     GetPage(name: '/material-cost-analysis', page: () => const MaterialCostAnalysisScreen(), binding: MaterialCostAnalysisBinding()),
-    GetPage(name: '/vendor-wise-analysis', page: () => const VendorWiseMaterialAnalysisScreen(), binding: VendorWiseMaterialAnalysisBinding()),
-    GetPage(name: '/date-range-analysis', page: () => const MaterialDateRangeAnalysisScreen(), binding: MaterialDateRangeAnalysisBinding()),
   ];
 }

@@ -2,6 +2,8 @@ import '../../data/models/material_receipt_model.dart';
 import '../../data/models/paginated_material_receipt_response.dart';
 import '../../data/models/material_receipt_detail_model.dart';
 import '../../data/models/update_material_receipt_dto.dart';
+import '../../data/models/site_vendor_total_model.dart';
+import '../../data/models/vendor_material_total_model.dart';
 
 abstract class MaterialReceiptRepository {
   Future<PaginatedMaterialReceiptResponse> getMaterialReceipts({
@@ -35,5 +37,24 @@ abstract class MaterialReceiptRepository {
     int? materialID,
     DateTime? startDate,
     DateTime? endDate,
+  });
+
+  Future<double> getSiteTotalAmount({required int siteId});
+
+  Future<PaginatedSiteVendorTotalResponse> getSiteVendorTotals({
+    required int siteId,
+    int? materialId,
+    String? searchText,
+    DateTime? startDate,
+    DateTime? endDate,
+    required int pageNumber,
+  });
+
+  Future<VendorMaterialTotalsResponse> getVendorMaterialTotals({
+    required int vendorId,
+    required int siteId,
+    DateTime? startDate,
+    DateTime? endDate,
+    int? materialId,
   });
 }
